@@ -9,7 +9,7 @@ messageForm.onsubmit=e=>{
  location.href=url
 }
 if(!reduced){
- const film=$('#film'),launch=$('#launch'),home=$('#home'),visual=$('.visual'),intro=$('.intro'),bits=all('.scroll,.hint,#sound,#waves')
+ const film=$('#film'),launch=$('#launch'),home=$('#home'),visual=$('.visual'),intro=$('.intro'),bits=all('#waves')
  const clamp=n=>Math.min(1,Math.max(0,n))
  function ease(n){n=clamp(n);return n*n*(3-2*n)}
  let travel,shiftX,shiftY,end,requested=false,homeHidden=false,dimensions=[],mx=.5,my=.5,tx=.5,ty=.5,pt=performance.now()
@@ -31,6 +31,7 @@ if(!reduced){
   const z=ease(p/.75),out=ease((p-.3)/.34);document.documentElement.style.setProperty('--px',((tx-.5)*10)+'px');document.documentElement.style.setProperty('--py',((ty-.5)*8)+'px')
   if(p<.66||!homeHidden){
    homeHidden=p>=.66
+   if(p>.002)visual.style.animation="none"
    visual.style.transform='translate3d('+shiftX*z+'px,'+shiftY*z+'px,0) scale('+Math.pow(5,z)+')'
    visual.style.opacity=1-out
    intro.style.transform='translateY('+(-110*z)+'px)'
@@ -57,9 +58,40 @@ if(!reduced){
 // One composited orbital scene with a bounded particle budget.
 function createFlight(canvas){
  const layer=$('#orbit'),ctx=canvas.getContext('2d')
+ // Small textured planets ride the same camera as the original particle field.
+ const bodies=[
+   ['mars',.209,.127,.018,3.95,.20],
+   ['earth_daymap',.252,.152,.023,5.43,.159],
+   ['neptune',.297,.187,.024,1.06,.125],
+   ['saturn',.341,.205,.025,2.65,.102],
+   ['jupiter',.392,.231,.037,.08,.08]
+ ].map(([name,a,b,r,phase,rate])=>{
+    const image=new Image()
+    image.src=typeof planetMaps==='undefined'?name+'.webp':planetMaps[name]
+    return {image,a,b,r,phase,rate,ring:name==='saturn'}
+ })
+ function orbitPlanets(size,angle,cx,cy,p,clock,exit){
+   const radius=small?Math.min(size,w*1.42):size
+   const plane=angle-.17
+   ctx.save();ctx.translate(cx,cy);ctx.rotate(plane)
+   for(const body of bodies){
+     const {image,a,b,r,phase,rate,ring}=body
+     if(!image.naturalWidth)continue
+     const t=phase+rate*clock+p*5.3
+     const x=Math.cos(t)*a*radius,depth=Math.sin(t),y=depth*b*radius
+     const width=radius*r*(ring?6.25:2.3)
+     // A planet crossing the far side disappears behind the event horizon.
+     const occlusion=depth<0?smooth(between(Math.hypot(x,y)/size,.134,.167)):1
+     ctx.globalAlpha=occlusion*(.88+depth*.12)*(1-.70*exit)
+     ctx.save();ctx.translate(x,y);ctx.rotate(-plane)
+     ctx.drawImage(image,-width/2,-width/2,width,width);ctx.restore()
+   }
+   ctx.restore()
+ }
+
  const palette=['#a68aff','#58dfff','#8951ff','#dba4ff','#f9f4ff']
  let w,h,span,small,active=false,last=0,position=0,drift=0,pace=0,raf=0,clock=0,previous=0
- let stars=[],rails=[],samples=0,quality=1
+ let stars=[],samples=0,quality=1
  const between=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a)))
  const smooth=x=>x*x*(3-2*x)
  function resize(){
@@ -72,10 +104,7 @@ function createFlight(canvas){
    const a=Math.random()*6.283
    return [Math.cos(a),Math.sin(a),Math.random(),.45+Math.random()*1.1,i%5]
   })
-  rails=Array.from({length:small?12:28},(_,i)=>{
-   const side=i%2?1:-1,depth=.35+Math.random()*.65
-   return [side,depth,.56+Math.random()*.5,Math.random(),i%3]
-  })
+
  }
  function move(p,y,on){
   pace=Math.min(3.3,pace+Math.min(1,Math.abs(y-previous)/95))
@@ -121,19 +150,6 @@ function createFlight(canvas){
    ctx.stroke()
   }
   ctx.restore()
-  // Traces and traveling pulses on the perspective grid.
-  const intensity=(1-smooth(between(p,.22,.49)))*.92+.08
-  if(intensity>.09)for(const [sign,depth,r,offset,id] of rails){
-   const x0=cx+sign*w*(depth-.16)*.15,y0=cy+h*.11
-   const x1=cx+sign*w*r*.55,y1=h*(.72+.36*depth)
-   const k=.36+.38*offset,mx=x0+(x1-x0)*k,my=y0+(y1-y0)*k,s=sign*w*.055
-   ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(mx,my);ctx.lineTo(mx+s,my);ctx.lineTo(x1+s,y1)
-   ctx.strokeStyle=palette[id];ctx.globalAlpha=.62*intensity;ctx.lineWidth=1.3;ctx.stroke()
-   ctx.globalAlpha=.13*intensity;ctx.lineWidth=6;ctx.stroke()
-   const t=(offset+drift*1.42+p*5)%1
-   const x=x0+(x1-x0)*t+s*between(t,k-.025,k+.025),y=y0+(y1-y0)*t
-   ctx.globalAlpha=intensity;ctx.fillStyle=palette[id];ctx.fillRect(x-2,y-1,5,2)
-  }
   const speed=drift+position*4.5
   for(let col=0;col<5;col++){
    ctx.strokeStyle=palette[col];ctx.lineWidth=col===4?1.6:1.1;ctx.globalAlpha=.56-.12*exit
@@ -150,8 +166,47 @@ function createFlight(canvas){
    }
    ctx.stroke()
   }
+  orbitPlanets(size,angle,cx,cy,p,clock,exit)
   ctx.globalAlpha=1
   raf=requestAnimationFrame(frame)
  }
  return {resize,move}
 }
+
+;(function(){
+ const r=new IntersectionObserver(rows=>{
+   for(const entry of rows){
+     if(!entry.isIntersecting)continue
+     const title=entry.target
+     r.unobserve(title)
+     if(reduced||entry.boundingClientRect.top<0)continue
+     const label=title.innerText.replace(/\n/g,' ')
+     title.setAttribute('aria-label',label)
+     const frag=document.createDocumentFragment()
+     let at=0
+     const code='01:<>#@+%'
+     for(const [j,line] of title.innerText.split('\n').entries()){
+       if(j)frag.append(document.createElement('br'))
+       for(const [i,word] of line.split(' ').entries()){
+         if(i)frag.append(' ')
+         const span=document.createElement('span')
+         span.className='word';span.setAttribute('aria-hidden','true')
+         for(const c of word){
+           const letter=document.createElement('i')
+           letter.textContent=c
+           if(c==='.')letter.className='stop'
+           letter.dataset.code=code[at%code.length]
+           letter.style.setProperty('--delay',at++*(Math.min(124,1910/label.length))+'ms')
+           const spark=document.createElement('b');spark.className='spark'
+           letter.append(spark);span.append(letter)
+         }
+         frag.append(span)
+       }
+     }
+     title.replaceChildren(frag)
+     title.classList.add('strike')
+     setTimeout(()=>{title.classList.remove('strike');title.querySelectorAll('.spark').forEach(el=>el.remove())},3050)
+   }
+ },{threshold:.25,rootMargin:'0px 0px -7% 0px'})
+ all('h2').forEach(el=>r.observe(el))
+})()

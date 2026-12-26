@@ -24,50 +24,63 @@ const projects=[
 ['ROSE-OV','ROSE-OV','Electron · Gemini · Windows','I built a floating assistant so I could ask questions about the code on my screen without switching windows. A keyboard shortcut brings it up, and Gemini streams the answer over my workspace.'],
 ['FounderFlow','Founder-Flow','Python · FastAPI · Random Forest','I wanted to know what influenced a startup exit prediction. FounderFlow lets me inspect the model’s most important features and check its performance alongside the prediction.']]
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-for(const [name,repo,stack,desc] of projects){
- const node=document.createElement('article')
+
+const glyphs=[
+ 'M2 12h5l3-8 4 16 3-8h5M3 8q1-5 6-5m12 5q-1-5-6-5',
+ 'M12 2 3 6v5q0 7 9 11 9-4 9-11V6z M8 12l3 3 5-6',
+ 'M4 8 12 3 20 8 12 13z M4 12l8 5 8-5M4 16l8 5 8-5',
+ 'M3 20h18M5 16v-3m6 3V9m6 7v-5M3 9l6-5 5 3 7-5M17 2h4v4',
+ 'M4 7l8-4 8 4v5q0 6-8 10-8-4-8-10zM8 10l2 2-2 2m4 0h4',
+ 'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2z M10 18h4 M9 5h6'
+]
+const tile=(i)=>'<span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"><path d="'+glyphs[i]+'"/></svg></span>'
+all('.timeline article').forEach((a,i)=>{a.insertAdjacentHTML('afterbegin',tile(i+4))})
+projects.forEach(([name,repo,stack,desc],i)=>{
+ const node=document.createElement('details')
  node.className='card'
- node.innerHTML='<div><h3>'+name+'</h3><small>'+stack+'</small></div><p>'+desc+'</p><a target="_blank" href="https://github.com/amrrish27/'+repo+'">View on GitHub</a>'
+ node.innerHTML='<summary>'+tile(i)+'<div><h3>'+name+'</h3><small>'+stack+'</small></div><span aria-hidden="true"><svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14 M12 5v14"/></svg></span></summary><div class="desc"><p>'+desc+'</p><a target="_blank" rel="noopener" href="https://github.com/amrrish27/'+repo+'">View on GitHub <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20 20 4 M5 4h15v15"/></svg></a></div>'
  $('#work').append(node)
-}
+})
 let skills=['Python|I use Python for API development, automation and machine learning.','C|Working with pointers and memory taught me how data is stored.','C++|I use C++ for data structures and algorithm practice.','Java|Object-oriented programming and problem solving.','JavaScript|I use JavaScript for browser interactions and server-side logic.','SQL|Writing queries and designing relational databases.','HTML|Structuring pages and forms for the web.','CSS|Responsive layouts, transitions and interactive designs.','React|I built the ShadowTrace dashboard with React and TypeScript.','Node.js|I use Node.js and Express to build backend services.','FastAPI|FastAPI powers ShadowTrace and FounderFlow’s prediction API.','Django|Building Python web applications with models and views.','Flask|Lightweight Python services and prototypes.','MongoDB|Working with document-based application data.','Git|Tracking changes and collaborating through GitHub.','Linux|My environment for CTF practice and command-line tools.','Burp Suite|Inspecting HTTP traffic in security labs.','Docker|Packaging services and running local development environments.']
-const keys='QWERTYASDFGHZXCVBN'
-function choose(i){
- all('#board button').forEach((el,j)=>{el.classList.toggle('on',i===j);el.setAttribute('aria-pressed',i===j)})
- const [name,desc]=skills[i].split('|')
- $('#skill').innerHTML='<h3>'+name+'</h3><p>'+desc+'</p>'
+
+const keys='QWERTYUIOPASDFGHJKLZXCVBNM'
+const library={
+ Q:skills[5],W:'Wireshark|I inspect network traffic and follow individual packets in captures.',
+ E:'Express|I build routes and middleware for Node.js services.',R:skills[8],T:'TypeScript|I use static types when building React applications.',
+ Y:'MySQL|I use MySQL to model structured data and query related tables.',
+ U:'Ubuntu|I use the Linux command line in WSL for development and CTF practice.',
+ I:'GitHub|I use repositories to publish and maintain my projects.',O:'OOP|I organise programs with classes and objects in Python and Java.',P:skills[0],
+ A:'APIs|I design endpoints that connect web interfaces and backend services.',S:skills[7],D:skills[17],F:skills[10],G:skills[14],H:skills[6],J:skills[4],K:'Kali Linux|I use Kali in a virtual machine for cybersecurity labs.',L:skills[15],
+ Z:skills[11],X:skills[2],C:skills[1],V:skills[3],B:skills[16],N:skills[9],M:skills[13]
 }
-skills.forEach((s,i)=>{let key=document.createElement('button');key.innerHTML='<small>'+keys[i]+'</small>'+s.split('|')[0];key.onclick=key.onfocus=key.onpointerenter=()=>choose(i);$('#board').append(key)})
-choose(0)
-onkeydown=e=>{
- if(e.key==='Escape')toggle(false)
- if(e.target.closest('input,textarea')||e.ctrlKey||e.altKey||e.metaKey||e.key.length!==1)return
- const r=$('#board').getBoundingClientRect(),k=keys.indexOf(e.key.toUpperCase())
- if(r.top<innerHeight&&r.bottom>0&&k>=0)choose(k)
-}
+const shortNames=['SQL','Wire','EX','React','TS','MySQL','Linux','GitHub','OOP','Py','API','CSS','Docker','Fast','Git','HTML','JS','Kali','Shell','DJ','C++','C','Java','Burp','Node','DB']
+document.addEventListener('keydown',e=>{if(e.key==='Escape')toggle(false)})
 function toggle(open){$('nav').classList.toggle('open',open);$('#menu').setAttribute('aria-expanded',open)}
 $('#menu').onclick=()=>toggle(!$('nav').classList.contains('open'))
 all('a').forEach(a=>a.addEventListener('click',()=>toggle(false)))
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText('amrrishroshan27@gmail.com');$('#copy').textContent='✓';setTimeout(()=>$('#copy').innerHTML=icon('copy'),1800)}catch{prompt('Copy email','amrrishroshan27@gmail.com')}}
+all('a[href="#home"]').forEach(a=>a.addEventListener('click',e=>{
+ e.preventDefault();scrollTo({top:0});history.replaceState(null,'',location.pathname+location.search+'#home')
+}))
 const sections=all('section'),links=all('nav a')
 function scrollUpdate(){
  $('header').classList.toggle('stuck',scrollY>20)
- let idx=sections.findLastIndex(s=>s.getBoundingClientRect().top<innerHeight*.38)
- if(scrollY+innerHeight>=document.documentElement.scrollHeight-3)idx=5
- links.forEach((a,i)=>a.classList.toggle('active',i===idx))
+ let current=sections.filter(s=>s.getBoundingClientRect().top<=innerHeight*.42).at(-1)?.id||'home'
+ if(scrollY+innerHeight>=document.documentElement.scrollHeight-3)current='contact'
+ const hash=({wins:'about',credentials:'experience'})[current]||current
+ links.forEach(a=>a.classList.toggle('active',a.hash==='#'+hash))
 }
 onscroll=scrollUpdate;scrollUpdate()
-const observer=new IntersectionObserver(rows=>rows.forEach(r=>{if(r.isIntersecting)r.target.classList.add('show')}))
-all('.reveal').forEach(el=>observer.observe(el))
+
 const desk=$('#studio'),frames={},picture=$('#studio img')
 let angle=24,hold=0,start=null,last=24
-function loadFrame(n){let im=new Image();im.src='rig/'+n+'.webp';frames[n]=im}
+function loadFrame(n){if(frames[n])return;let im=new Image();im.decoding="async";im.src='rig/'+n+'.webp';frames[n]=im}
 const display=document.createElement('canvas')
 display.width=900;display.height=710
 const screen2d=display.getContext('2d')
 let ready=false,prevTime=0
 function preload(){
- for(let d=0;d<=42;d++){loadFrame(24-d);if(d>0&&d<=24)loadFrame(24+d)}
+ for(let d=0;d<=15;d++){loadFrame(24-d);if(d<=9)loadFrame(24+d)}
 }
 if(!reduced)preload()
 function turn(n){
@@ -75,7 +88,13 @@ function turn(n){
  const a=Math.floor(angle),b=Math.ceil(angle),v=Math.round(angle)
  if(reduced){picture.src='rig/'+v+'.webp'}
  else{
-  if(!frames[a]?.naturalWidth||!frames[b]?.naturalWidth)return
+  for(const frame of [a,b]){
+   loadFrame(frame)
+   if(!frames[frame].complete||!frames[frame].naturalWidth){
+    frames[frame].onload=()=>{if(Math.floor(angle)===frame||Math.ceil(angle)===frame)turn(angle)}
+    return
+   }
+  }
   if(!ready){picture.replaceWith(display);ready=true}
   screen2d.clearRect(0,0,900,710)
   screen2d.globalAlpha=1-(angle-a)
@@ -103,7 +122,7 @@ if(!reduced&&matchMedia('(pointer:fine) and (min-width:769px)').matches){
   x=e.clientX;y=e.clientY
   if(!document.body.classList.contains('custom')){xx=x;yy=y;document.body.classList.add('custom')}
   dot.style.translate=x+'px '+y+'px'
-  cursor.className=e.target.closest('#studio,#earth')?'turn':e.target.closest('a,button,summary')?'link':''
+  cursor.className=e.target.closest('#earth')?'turn':e.target.closest('#keybed,#stack-board')?'key':e.target.closest('a,button,summary')?'link':''
  })
  document.documentElement.addEventListener('mouseleave',hide)
  window.addEventListener('blur',hide)
@@ -115,30 +134,18 @@ if(!reduced&&matchMedia('(pointer:fine) and (min-width:769px)').matches){
   cursor.style.translate=xx+'px '+yy+'px'
  }
 }
-const roles=['Full-stack Developer','Cybersecurity Enthusiast','CTF Player']
+const roles=['Cybersecurity Enthusiast','Software Engineer']
 let i=0
 async function type(){
  const delay=n=>new Promise(r=>setTimeout(r,n)),el=$('#role')
  while(!reduced){
- await delay(3600)
- while(el.textContent){el.textContent=el.textContent.slice(0,-1);await delay(29)}
+ await delay(4700)
+ while(el.textContent){el.textContent=el.textContent.slice(0,-1);await delay(52)}
  i=(i+1)%roles.length
- for(const ch of roles[i]){el.textContent+=ch;await delay(67)}
+ for(const ch of roles[i]){el.textContent+=ch;await delay(110)}
  }
 }
 type()
-let audio
-$('#sound').onclick=async()=>{
- if(!audio){
- audio=new AudioContext()
- for(const [idx,hz] of [110,164.81,220.5,277.18,329.63,493.88].entries()){
- const o=audio.createOscillator(),g=audio.createGain(),l=audio.createOscillator(),depth=audio.createGain()
- o.frequency.value=hz;g.gain.value=.019/(idx+1);l.frequency.value=.056+idx*.017;depth.gain.value=g.gain.value*.94;l.connect(depth).connect(g.gain);o.connect(g).connect(audio.destination);o.start();l.start()
- }
- await audio.resume()
- }else if(audio.state==='running')await audio.suspend();else await audio.resume()
- $('#sound').setAttribute('aria-pressed',audio.state==='running')
-}
 const sky=$('#space'),wave=$('#waves'),ctx=sky.getContext('2d'),w=wave.getContext('2d')
 let W,H,wh,stars=[],lastTime=0
 function resize(){
