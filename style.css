@@ -277,7 +277,7 @@ dialog::backdrop{background:#050411ae}
 @media(prefers-reduced-motion:reduce){#about{margin-top:0}}
 /* A single sky runs underneath every chapter. */
 #about{margin-top:0}
-.strike i,.strike i:before,.strike i:after,.spark{animation-duration:.94s}
+.strike i,.strike i:before,.strike i:after,.spark{animation-duration:.36s}
 @keyframes decode{0%{opacity:0}9%,29%{opacity:.8}41%,100%{opacity:0}}
 @keyframes fall{0%{opacity:0;transform:translate(10vw,-12vw) rotate(40deg)}12%,35%{opacity:1}41%{opacity:1;transform:translate(0,0) rotate(40deg)}48%,100%{opacity:0;transform:rotate(40deg)}}
 #about h2{font-size:min(8.7vw,14.2svh,156px)}

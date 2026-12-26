@@ -12,7 +12,7 @@ if(!reduced){
  const film=$('#film'),launch=$('#launch'),home=$('#home'),visual=$('.visual'),intro=$('.intro'),bits=all('#waves')
  const clamp=n=>Math.min(1,Math.max(0,n))
  function ease(n){n=clamp(n);return n*n*(3-2*n)}
- let travel,shiftX,shiftY,end,requested=false,homeHidden=false,dimensions=[],mx=.5,my=.5,tx=.5,ty=.5,pt=performance.now()
+ let lastW=0,lastH=0,travel,shiftX,shiftY,end,requested=false,homeHidden=false,dimensions=[]
  const flight=createFlight($('#flight'))
  function measure(){
   travel=Math.max(1,launch.offsetHeight-home.offsetHeight)
@@ -20,15 +20,13 @@ if(!reduced){
   shiftY=innerHeight*.5-visual.offsetTop-visual.offsetHeight*.35
   end=$('#contact').offsetTop-innerHeight*.12
   dimensions=all('.reveal').map(el=>[el.offsetTop,el.offsetHeight])
-  flight.resize()
+  if(lastW!==innerWidth||lastH!==innerHeight){lastW=innerWidth;lastH=innerHeight;flight.resize()}
   queue()
  }
- addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX/innerWidth;my=e.clientY/innerHeight;queue()}},{passive:true})
  function update(){
   requested=false
-  const now=performance.now(),dt=Math.min(.15,(now-pt)/1000);pt=now;tx+=(mx-tx)*Math.min(1,dt*3.5);ty+=(my-ty)*Math.min(1,dt*3.5)
   const h=innerHeight,top=scrollY,p=clamp(top/travel)
-  const z=ease(p/.75),out=ease((p-.3)/.34);document.documentElement.style.setProperty('--px',((tx-.5)*10)+'px');document.documentElement.style.setProperty('--py',((ty-.5)*8)+'px')
+  const z=ease(p/.75),out=ease((p-.3)/.34)
   if(p<.66||!homeHidden){
    homeHidden=p>=.66
    if(p>.002)visual.style.animation="none"
@@ -116,8 +114,8 @@ function createFlight(canvas){
  }
  function frame(now){
   if(!active)return
-  const delta=last?now-last:16
-  if(delta<12){raf=requestAnimationFrame(frame);return}
+  const delta=last?now-last:1000/120
+  // Render every display frame, including 120 Hz. Motion uses elapsed seconds.
   if(delta>31&&delta<110)samples++;else samples=Math.max(0,samples-.5)
   if(samples>20&&quality>.68){quality=.67;resize()}
   const dt=Math.min(44,delta)*.001
@@ -185,6 +183,7 @@ function createFlight(canvas){
      const frag=document.createDocumentFragment()
      let at=0
      const code='01:<>#@+%'
+     const step=Math.min(34,500/label.length)
      for(const [j,line] of title.innerText.split('\n').entries()){
        if(j)frag.append(document.createElement('br'))
        for(const [i,word] of line.split(' ').entries()){
@@ -196,7 +195,7 @@ function createFlight(canvas){
            letter.textContent=c
            if(c==='.')letter.className='stop'
            letter.dataset.code=code[at%code.length]
-           letter.style.setProperty('--delay',at++*(Math.min(124,1910/label.length))+'ms')
+           letter.style.setProperty('--delay',at++*step+'ms')
            const spark=document.createElement('b');spark.className='spark'
            letter.append(spark);span.append(letter)
          }
@@ -205,7 +204,7 @@ function createFlight(canvas){
      }
      title.replaceChildren(frag)
      title.classList.add('strike')
-     setTimeout(()=>{title.classList.remove('strike');title.querySelectorAll('.spark').forEach(el=>el.remove())},3050)
+     setTimeout(()=>{title.classList.remove('strike');title.querySelectorAll('.spark').forEach(el=>el.remove())},(at-1)*step+430)
    }
  },{threshold:.25,rootMargin:'0px 0px -7% 0px'})
  all('h2').forEach(el=>r.observe(el))

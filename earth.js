@@ -106,8 +106,12 @@
    haze[count]=d*.038
    count++
   }
+  // The fallback samples whole texels. Reuse the bitmap between texel changes.
+  let lastTurn=-1,lastBreeze=-1
   return ()=>{
    const turn=Math.round(angle*2048/360),breeze=Math.round(cloud*2048)
+   if(lastTurn===turn&&lastBreeze===breeze)return
+   lastTurn=turn;lastBreeze=breeze
    for(let i=0;i<count;i++){
      const u=uv[i]+turn,row=uv[i]&~2047,m=(row+(u&2047))*4,k=offsets[i]
      const a=clouds[(row+((u+breeze)&2047))*4]/255
@@ -125,9 +129,12 @@
  function tick(now){
    raf=0
    if(!active||document.hidden||!draw)return
-   if(now-time>=(gl?32:51)){
-    const elapsed=Math.min(now-time,75);time=now
-    if(!reduced&&drag===null&&now>hold){angle=(angle+.0023*elapsed)%360;cloud+=elapsed*.00000064;render()}
+   const elapsed=time?Math.min(now-time,75):0
+   time=now
+   if(!reduced&&drag===null&&now>hold){
+    angle=(angle+.0023*elapsed)%360
+    cloud+=elapsed*.00000064
+    render()
    }
    if(!reduced)schedule()
  }
@@ -148,8 +155,8 @@
  new IntersectionObserver(([entry])=>{
     if(entry.isIntersecting&&!ready){ready=true;init()}
  },{rootMargin:'90% 0px'}).observe(el)
- new IntersectionObserver(([entry])=>{active=entry.isIntersecting;if(active){render();schedule()}}).observe(el)
- document.addEventListener('visibilitychange',schedule)
+ new IntersectionObserver(([entry])=>{active=entry.isIntersecting;time=0;if(active){render();schedule()}}).observe(el)
+ document.addEventListener('visibilitychange',()=>{time=0;schedule()})
  el.addEventListener('webglcontextlost',e=>{e.preventDefault();draw=null})
  el.addEventListener('webglcontextrestored',()=>{draw=accelerated();render();schedule()})
  function steer(value){angle=(value%360+360)%360;hold=performance.now()+4500;render()}

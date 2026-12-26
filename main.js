@@ -120,7 +120,7 @@ if(!reduced&&matchMedia('(pointer:fine) and (min-width:769px)').matches){
  document.addEventListener('pointermove',e=>{
   if(e.pointerType!=='mouse'||e.target.closest('input,textarea'))return hide()
   x=e.clientX;y=e.clientY
-  if(!document.body.classList.contains('custom')){xx=x;yy=y;document.body.classList.add('custom')}
+  if(!document.body.classList.contains('custom')){xx=x;yy=y;cursor.style.translate=x+'px '+y+'px';document.body.classList.add('custom')}
   dot.style.translate=x+'px '+y+'px'
   cursor.className=e.target.closest('#earth')?'turn':e.target.closest('#keybed,#stack-board')?'key':e.target.closest('a,button,summary')?'link':''
  })
@@ -130,6 +130,7 @@ if(!reduced&&matchMedia('(pointer:fine) and (min-width:769px)').matches){
  document.addEventListener('pointerup',()=>cursor.classList.remove('down'))
  follow=dt=>{
   const ease=1-Math.exp(-dt/49)
+  if(Math.abs(x-xx)+Math.abs(y-yy)<.03)return
   xx+=(x-xx)*ease;yy+=(y-yy)*ease
   cursor.style.translate=xx+'px '+yy+'px'
  }
@@ -139,18 +140,21 @@ let i=0
 async function type(){
  const delay=n=>new Promise(r=>setTimeout(r,n)),el=$('#role')
  while(!reduced){
- await delay(4700)
- while(el.textContent){el.textContent=el.textContent.slice(0,-1);await delay(52)}
+ await delay(3850)
+ while(el.textContent){el.textContent=el.textContent.slice(0,-1);await delay(19)}
  i=(i+1)%roles.length
- for(const ch of roles[i]){el.textContent+=ch;await delay(110)}
+ for(const ch of roles[i]){el.textContent+=ch;await delay(42)}
  }
 }
 type()
 const sky=$('#space'),wave=$('#waves'),ctx=sky.getContext('2d'),w=wave.getContext('2d')
-let W,H,wh,stars=[],lastTime=0
+let W,H,wh,stars=[],waveLimit,skyLimit
 function resize(){
  const d=Math.min(devicePixelRatio,1.25)
  W=innerWidth;H=innerHeight;wh=$('#home').offsetHeight
+ const travel=Math.max(1,$('#launch').offsetHeight-wh)
+ waveLimit=reduced?wh:Math.min(wh,travel*.26)
+ skyLimit=reduced?wh:Math.min(wh,travel*.59)
  for(let c of [sky,wave]){c.width=W*d;c.height=(c===sky?H:wh)*d;c.getContext('2d').scale(d,d)}
  stars=Array.from({length:Math.ceil(W*H/2050)},()=>[Math.random()*W,Math.random()*H,Math.random()**3*1.25+.32,Math.random()*6.28])
  paint(0)
@@ -165,7 +169,7 @@ function paint(ms){
  ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill()
  if(r>1.46){ctx.fillRect(cx-.38,cy-r*3,.76,r*6);ctx.fillRect(cx-r*3,cy-.38,r*6,.76)}
  }
- if(scrollY<wh){
+ if(scrollY<waveLimit){
  w.clearRect(0,0,W,wh)
  w.save();w.scale(W,wh);w.lineWidth=.78/W
  for(let side of [0,1]){
@@ -186,10 +190,8 @@ function animate(ms){
  const dt=Math.min(56,ms-prevTime);prevTime=ms
  follow(dt)
  if(ms>hold&&scrollY<40){const goal=21+12*Math.sin(ms*.00083+.3);turn(angle+(goal-angle)*(1-Math.exp(-dt/135)))}
- if(ms-lastTime>33){
-
- if(scrollY<wh)paint(ms);lastTime=ms
- }
+ // Follow the display clock (8.33 ms at 120 Hz). Skip fully obscured layers.
+ if(scrollY<skyLimit)paint(ms)
  requestAnimationFrame(animate)
 }
 onresize=resize;resize()
